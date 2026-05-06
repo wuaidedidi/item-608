@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ecommerce.mapper.CategoryMapper">
+
+    <resultMap id="CategoryResultMap" type="com.ecommerce.entity.Category">
+        <id property="categoryId" column="category_id"/>
+        <result property="categoryName" column="category_name"/>
+        <result property="description" column="description"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <select id="findAll" resultMap="CategoryResultMap">
+        SELECT * FROM categories ORDER BY create_time DESC
+    </select>
+
+    <select id="findById" resultMap="CategoryResultMap">
+        SELECT * FROM categories WHERE category_id = #{categoryId}
+    </select>
+
+    <select id="countByName" resultType="int">
+        SELECT COUNT(*) FROM categories 
+        WHERE category_name = #{categoryName}
+        <if test="excludeId != null">
+            AND category_id != #{excludeId}
+        </if>
+    </select>
+
+    <select id="countProductsByCategoryId" resultType="int">
+        SELECT COUNT(*) FROM products WHERE category_id = #{categoryId}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="categoryId" keyColumn="category_id">
+        INSERT INTO categories (category_name, description, create_time, update_time)
+        VALUES (#{categoryName}, #{description}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+    </insert>
+
+    <update id="update">
+        UPDATE categories SET
+            category_name = #{categoryName},
+            description = #{description},
+            update_time = CURRENT_TIMESTAMP
+        WHERE category_id = #{categoryId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM categories WHERE category_id = #{categoryId}
+    </delete>
+
+</mapper>

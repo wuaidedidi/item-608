@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ecommerce.mapper.OrderMapper">
+
+    <resultMap id="OrderResultMap" type="com.ecommerce.entity.Order">
+        <id property="orderId" column="order_id"/>
+        <result property="orderNo" column="order_no"/>
+        <result property="customerName" column="customer_name"/>
+        <result property="customerPhone" column="customer_phone"/>
+        <result property="shippingAddress" column="shipping_address"/>
+        <result property="totalAmount" column="total_amount"/>
+        <result property="status" column="status"/>
+        <result property="remark" column="remark"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <resultMap id="OrderItemResultMap" type="com.ecommerce.entity.OrderItem">
+        <id property="itemId" column="item_id"/>
+        <result property="orderId" column="order_id"/>
+        <result property="productId" column="product_id"/>
+        <result property="productName" column="product_name"/>
+        <result property="productPrice" column="product_price"/>
+        <result property="quantity" column="quantity"/>
+        <result property="subtotal" column="subtotal"/>
+    </resultMap>
+
+    <select id="findByPage" resultMap="OrderResultMap">
+        SELECT * FROM orders
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (order_no LIKE '%' || #{keyword} || '%'
+                     OR customer_name LIKE '%' || #{keyword} || '%'
+                     OR customer_phone LIKE '%' || #{keyword} || '%')
+            </if>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+        </where>
+        ORDER BY create_time DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*) FROM orders
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (order_no LIKE '%' || #{keyword} || '%' 
+                     OR customer_name LIKE '%' || #{keyword} || '%'
+                     OR customer_phone LIKE '%' || #{keyword} || '%')
+            </if>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+        </where>
+    </select>
+
+    <select id="findById" resultMap="OrderResultMap">
+        SELECT * FROM orders WHERE order_id = #{orderId}
+    </select>
+
+    <select id="findByOrderNo" resultMap="OrderResultMap">
+        SELECT * FROM orders WHERE order_no = #{orderNo}
+    </select>
+
+    <select id="findOrderItemsByOrderId" resultMap="OrderItemResultMap">
+        SELECT * FROM order_items WHERE order_id = #{orderId}
+    </select>
+
+    <select id="countByStatus" resultType="java.util.Map">
+        SELECT status, COUNT(*) as count FROM orders GROUP BY status
+    </select>
+
+    <select id="sumTotalAmount" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(total_amount), 0) FROM orders WHERE status != 4
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="orderId" keyColumn="order_id">
+        INSERT INTO orders (order_no, customer_name, customer_phone, shipping_address, total_amount, status, remark, create_time, update_time)
+        VALUES (#{orderNo}, #{customerName}, #{customerPhone}, #{shippingAddress}, #{totalAmount}, #{status}, #{remark}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+    </insert>
+
+    <update id="update">
+        UPDATE orders SET
+            customer_name = #{customerName},
+            customer_phone = #{customerPhone},
+            shipping_address = #{shippingAddress},
+            remark = #{remark},
+            update_time = CURRENT_TIMESTAMP
+        WHERE order_id = #{orderId}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE orders SET status = #{status}, update_time = CURRENT_TIMESTAMP
+        WHERE order_id = #{orderId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM orders WHERE order_id = #{orderId}
+    </delete>
+
+    <insert id="insertOrderItem" useGeneratedKeys="true" keyProperty="itemId" keyColumn="item_id">
+        INSERT INTO order_items (order_id, product_id, product_name, product_price, quantity, subtotal)
+        VALUES (#{orderId}, #{productId}, #{productName}, #{productPrice}, #{quantity}, #{subtotal})
+    </insert>
+
+    <delete id="deleteOrderItemsByOrderId">
+        DELETE FROM order_items WHERE order_id = #{orderId}
+    </delete>
+
+</mapper>
